@@ -1,0 +1,28 @@
+@using SimpleSupportTicketTracker.Models
+
+<section class="dashboard-grid" aria-label="Ticket Dashboard">
+    <div class="metric-card">
+        <span>Gesamt</span>
+        <strong>@Tickets.Count</strong>
+    </div>
+    <div class="metric-card">
+        <span>Offen</span>
+        <strong>@CountByStatus(TicketStatus.Open)</strong>
+    </div>
+    <div class="metric-card">
+        <span>In Arbeit</span>
+        <strong>@CountByStatus(TicketStatus.InProgress)</strong>
+    </div>
+    <div class="metric-card">
+        <span>Gelöst</span>
+        <strong>@CountByStatus(TicketStatus.Resolved)</strong>
+    </div>
+</section>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<SupportTicket> Tickets { get; set; } = [];
+
+    private int CountByStatus(TicketStatus status) =>
+        Tickets.Count(ticket => ticket.Status == status);
+}

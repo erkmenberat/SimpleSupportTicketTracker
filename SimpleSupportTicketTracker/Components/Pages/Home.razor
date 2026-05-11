@@ -1,0 +1,51 @@
+@page "/"
+@rendermode InteractiveServer
+@inject TicketStore TicketStore
+@inject NavigationManager NavigationManager
+
+<PageTitle>Dashboard</PageTitle>
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Simple Support Ticket Tracker</p>
+        <h1>Dashboard</h1>
+    </div>
+    <a class="btn btn-primary" href="/tickets">Tickets verwalten</a>
+</div>
+
+<TicketDashboard Tickets="tickets" />
+
+<section class="panel">
+    <h2>Aktuelle Tickets</h2>
+    <TicketList Tickets="tickets"
+                OnStatusChanged="UpdateTicketStatus"
+                OnDetailsRequested="OpenTickets"
+                OnEditRequested="OpenTickets"
+                OnDeleteRequested="DeleteTicket" />
+</section>
+
+@code {
+    private IReadOnlyList<SupportTicket> tickets = [];
+
+    protected override void OnInitialized()
+    {
+        tickets = TicketStore.GetTickets();
+    }
+
+    private void UpdateTicketStatus((int TicketId, TicketStatus Status) update)
+    {
+        TicketStore.UpdateStatus(update.TicketId, update.Status);
+        tickets = TicketStore.GetTickets();
+    }
+
+    private void DeleteTicket(int ticketId)
+    {
+        TicketStore.DeleteTicket(ticketId);
+        tickets = TicketStore.GetTickets();
+    }
+
+    private void OpenTickets(int ticketId)
+    {
+        NavigationManager.NavigateTo("/tickets");
+    }
+}

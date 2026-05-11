@@ -1,0 +1,117 @@
+@using SimpleSupportTicketTracker.Models
+
+<div class="ticket-toolbar">
+    <label class="form-label" for="statusFilter">Status-Filter</label>
+    <select id="statusFilter" class="form-select filter-select" @bind="SelectedStatus">
+        <option value="">Alle Tickets</option>
+        @foreach (var status in Enum.GetValues<TicketStatus>())
+        {
+            <option value="@status">@GetStatusText(status)</option>
+        }
+    </select>
+</div>
+
+@if (!FilteredTickets.Any())
+{
+    <p class="empty-state">Keine Tickets für den aktuellen Filter vorhanden.</p>
+}
+else
+{
+    <div class="ticket-list">
+        @foreach (var ticket in FilteredTickets)
+        {
+            <article class="ticket-card">
+                <div>
+                    <div class="ticket-card-header">
+                        <h3>@ticket.Title</h3>
+                        <span class="badge @GetPriorityClass(ticket.Priority)">@GetPriorityText(ticket.Priority)</span>
+                    </div>
+                    <p>@ticket.Description</p>
+                    <div class="ticket-meta">
+                        <span>#@ticket.Id</span>
+                        <span>@ticket.Requester</span>
+                        <span>@ticket.CreatedAt.ToString("dd.MM.yyyy HH:mm")</span>
+                    </div>
+                </div>
+
+                <div class="ticket-status-control">
+                    <label class="form-label" for="@($"status-{ticket.Id}")">Status</label>
+                    <select id="@($"status-{ticket.Id}")" class="form-select" value="@ticket.Status" @onchange="eventArgs => ChangeStatus(ticket.Id, eventArgs)">
+                        @foreach (var status in Enum.GetValues<TicketStatus>())
+                        {
+                            <option value="@status">@GetStatusText(status)</option>
+                        }
+                    </select>
+
+                    <div class="ticket-actions">
+                        <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => OnDetailsRequested.InvokeAsync(ticket.Id)">Details</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => OnEditRequested.InvokeAsync(ticket.Id)">Bearbeiten</button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" @onclick="() => OnDeleteRequested.InvokeAsync(ticket.Id)">Löschen</button>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    private string selectedStatus = string.Empty;
+
+    [Parameter]
+    public IReadOnlyList<SupportTicket> Tickets { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<(int TicketId, TicketStatus Status)> OnStatusChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnDetailsRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnEditRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnDeleteRequested { get; set; }
+
+    private string SelectedStatus
+    {
+        get => selectedStatus;
+        set => selectedStatus = value;
+    }
+
+    private IEnumerable<SupportTicket> FilteredTickets =>
+        string.IsNullOrWhiteSpace(SelectedStatus)
+            ? Tickets
+            : Tickets.Where(ticket => ticket.Status.ToString() == SelectedStatus);
+
+    private async Task ChangeStatus(int ticketId, ChangeEventArgs eventArgs)
+    {
+        if (Enum.TryParse<TicketStatus>(eventArgs.Value?.ToString(), out var status))
+        {
+            await OnStatusChanged.InvokeAsync((ticketId, status));
+        }
+    }
+
+    private static string GetStatusText(TicketStatus status) => status switch
+    {
+        TicketStatus.Open => "Offen",
+        TicketStatus.InProgress => "In Arbeit",
+        TicketStatus.Resolved => "Gelöst",
+        _ => status.ToString()
+    };
+
+    private static string GetPriorityText(TicketPriority priority) => priority switch
+    {
+        TicketPriority.Low => "Niedrig",
+        TicketPriority.Medium => "Mittel",
+        TicketPriority.High => "Hoch",
+        _ => priority.ToString()
+    };
+
+    private static string GetPriorityClass(TicketPriority priority) => priority switch
+    {
+        TicketPriority.Low => "text-bg-success",
+        TicketPriority.Medium => "text-bg-warning",
+        TicketPriority.High => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+}

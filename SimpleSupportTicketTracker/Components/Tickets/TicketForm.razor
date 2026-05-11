@@ -1,0 +1,107 @@
+@using SimpleSupportTicketTracker.Models
+
+<EditForm Model="ticket" OnValidSubmit="HandleValidSubmit" FormName="@FormName">
+    <DataAnnotationsValidator />
+
+    <div class="form-grid">
+        <div class="mb-3">
+            <label class="form-label" for="@($"{FormName}-title")">Titel</label>
+            <InputText id="@($"{FormName}-title")" class="form-control" @bind-Value="ticket.Title" />
+            <ValidationMessage For="() => ticket.Title" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="@($"{FormName}-requester")">Anfragender</label>
+            <InputText id="@($"{FormName}-requester")" class="form-control" @bind-Value="ticket.Requester" />
+            <ValidationMessage For="() => ticket.Requester" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="@($"{FormName}-priority")">Priorität</label>
+            <InputSelect id="@($"{FormName}-priority")" class="form-select" @bind-Value="ticket.Priority">
+                @foreach (var priority in Enum.GetValues<TicketPriority>())
+                {
+                    <option value="@priority">@GetPriorityText(priority)</option>
+                }
+            </InputSelect>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="@($"{FormName}-status")">Status</label>
+            <InputSelect id="@($"{FormName}-status")" class="form-select" @bind-Value="ticket.Status">
+                @foreach (var status in Enum.GetValues<TicketStatus>())
+                {
+                    <option value="@status">@GetStatusText(status)</option>
+                }
+            </InputSelect>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" for="@($"{FormName}-description")">Beschreibung</label>
+        <InputTextArea id="@($"{FormName}-description")" class="form-control" rows="4" @bind-Value="ticket.Description" />
+        <ValidationMessage For="() => ticket.Description" />
+    </div>
+
+    <ValidationSummary />
+
+    <button type="submit" class="btn btn-primary">@SubmitText</button>
+</EditForm>
+
+@code {
+    private SupportTicket ticket = new();
+
+    [Parameter]
+    public EventCallback<SupportTicket> OnTicketCreated { get; set; }
+
+    [Parameter]
+    public SupportTicket? InitialTicket { get; set; }
+
+    [Parameter]
+    public string SubmitText { get; set; } = "Ticket erstellen";
+
+    [Parameter]
+    public string FormName { get; set; } = "ticket-form";
+
+    protected override void OnParametersSet()
+    {
+        ticket = InitialTicket is null
+            ? new()
+            : new SupportTicket
+            {
+                Id = InitialTicket.Id,
+                Title = InitialTicket.Title,
+                Description = InitialTicket.Description,
+                Requester = InitialTicket.Requester,
+                Status = InitialTicket.Status,
+                Priority = InitialTicket.Priority,
+                CreatedAt = InitialTicket.CreatedAt
+            };
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        await OnTicketCreated.InvokeAsync(ticket);
+
+        if (InitialTicket is null)
+        {
+            ticket = new();
+        }
+    }
+
+    private static string GetStatusText(TicketStatus status) => status switch
+    {
+        TicketStatus.Open => "Offen",
+        TicketStatus.InProgress => "In Arbeit",
+        TicketStatus.Resolved => "Gelöst",
+        _ => status.ToString()
+    };
+
+    private static string GetPriorityText(TicketPriority priority) => priority switch
+    {
+        TicketPriority.Low => "Niedrig",
+        TicketPriority.Medium => "Mittel",
+        TicketPriority.High => "Hoch",
+        _ => priority.ToString()
+    };
+}

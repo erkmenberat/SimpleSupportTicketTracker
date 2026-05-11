@@ -1,0 +1,118 @@
+@page "/tickets"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject TicketStore TicketStore
+
+<PageTitle>Tickets</PageTitle>
+
+<div class="page-heading">
+    <div>
+        <p class="eyebrow">Simple Support Ticket Tracker</p>
+        <h1>Tickets</h1>
+    </div>
+    <a class="btn btn-outline-primary" href="/">Zum Dashboard</a>
+</div>
+
+<section class="panel">
+    <h2>Neues Ticket</h2>
+    <TicketForm OnTicketCreated="CreateTicket" FormName="create-ticket" />
+</section>
+
+@if (selectedTicket is not null)
+{
+    <section class="panel">
+        <div class="panel-heading">
+            <h2>@(isEditing ? "Ticket bearbeiten" : "Ticket-Details")</h2>
+            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ClearSelection">Schließen</button>
+        </div>
+
+        @if (isEditing)
+        {
+            <TicketForm InitialTicket="selectedTicket" OnTicketCreated="SaveTicket" SubmitText="Änderungen speichern" FormName="edit-ticket" />
+        }
+        else
+        {
+            <TicketDetails Ticket="selectedTicket" />
+        }
+    </section>
+}
+
+<section class="panel">
+    <h2>Ticket-Liste</h2>
+    <TicketList Tickets="tickets"
+                OnStatusChanged="UpdateTicketStatus"
+                OnDetailsRequested="ShowDetails"
+                OnEditRequested="EditTicket"
+                OnDeleteRequested="DeleteTicket" />
+</section>
+
+@code {
+    private IReadOnlyList<SupportTicket> tickets = [];
+    private SupportTicket? selectedTicket;
+    private bool isEditing;
+
+    protected override void OnInitialized()
+    {
+        TicketStore.TicketsChanged += RefreshTickets;
+        RefreshTickets();
+    }
+
+    private void CreateTicket(SupportTicket ticket)
+    {
+        TicketStore.AddTicket(ticket);
+    }
+
+    private void SaveTicket(SupportTicket ticket)
+    {
+        TicketStore.UpdateTicket(ticket);
+        selectedTicket = TicketStore.GetTicket(ticket.Id);
+        isEditing = false;
+    }
+
+    private void UpdateTicketStatus((int TicketId, TicketStatus Status) update)
+    {
+        TicketStore.UpdateStatus(update.TicketId, update.Status);
+        selectedTicket = selectedTicket?.Id == update.TicketId
+            ? TicketStore.GetTicket(update.TicketId)
+            : selectedTicket;
+    }
+
+    private void ShowDetails(int ticketId)
+    {
+        selectedTicket = TicketStore.GetTicket(ticketId);
+        isEditing = false;
+    }
+
+    private void EditTicket(int ticketId)
+    {
+        selectedTicket = TicketStore.GetTicket(ticketId);
+        isEditing = true;
+    }
+
+    private void DeleteTicket(int ticketId)
+    {
+        TicketStore.DeleteTicket(ticketId);
+
+        if (selectedTicket?.Id == ticketId)
+        {
+            ClearSelection();
+        }
+    }
+
+    private void ClearSelection()
+    {
+        selectedTicket = null;
+        isEditing = false;
+    }
+
+    private void RefreshTickets()
+    {
+        tickets = TicketStore.GetTickets();
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        TicketStore.TicketsChanged -= RefreshTickets;
+    }
+}

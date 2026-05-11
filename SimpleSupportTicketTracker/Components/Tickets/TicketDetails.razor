@@ -1,0 +1,49 @@
+@using SimpleSupportTicketTracker.Models
+
+<div class="detail-grid">
+    <div>
+        <span class="detail-label">Ticket</span>
+        <strong>#@Ticket.Id @Ticket.Title</strong>
+    </div>
+    <div>
+        <span class="detail-label">Anfragender</span>
+        <strong>@Ticket.Requester</strong>
+    </div>
+    <div>
+        <span class="detail-label">Status</span>
+        <strong>@GetStatusText(Ticket.Status)</strong>
+    </div>
+    <div>
+        <span class="detail-label">Priorität</span>
+        <strong>@GetPriorityText(Ticket.Priority)</strong>
+    </div>
+    <div>
+        <span class="detail-label">Erstellt am</span>
+        <strong>@Ticket.CreatedAt.ToString("dd.MM.yyyy HH:mm")</strong>
+    </div>
+    <div class="detail-description">
+        <span class="detail-label">Beschreibung</span>
+        <p>@Ticket.Description</p>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public SupportTicket Ticket { get; set; } = default!;
+
+    private static string GetStatusText(TicketStatus status) => status switch
+    {
+        TicketStatus.Open => "Offen",
+        TicketStatus.InProgress => "In Arbeit",
+        TicketStatus.Resolved => "Gelöst",
+        _ => status.ToString()
+    };
+
+    private static string GetPriorityText(TicketPriority priority) => priority switch
+    {
+        TicketPriority.Low => "Niedrig",
+        TicketPriority.Medium => "Mittel",
+        TicketPriority.High => "Hoch",
+        _ => priority.ToString()
+    };
+}
