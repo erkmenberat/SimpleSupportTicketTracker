@@ -1,5 +1,7 @@
 # Simple Support Ticket Tracker
 
+<img width="1919" height="872" alt="image" src="https://github.com/user-attachments/assets/f9eef0ab-48e5-47a5-855c-b180441a9ff0" />
+
 Eine kleine Blazor-Demo-App zur Verwaltung von Support-Tickets.
 
 ## Funktionen
